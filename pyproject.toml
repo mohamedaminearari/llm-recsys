@@ -7,6 +7,8 @@ name = "llmrec"
 version = "0.1.0"
 dependencies = [
     "pandas",
-    "pyarrow",  # to save parquet files
-    "pyyaml",   # to read the config files
+    "pyarrow",
+    "pyyaml",
+    "torch",
+    "transformers",
 ]

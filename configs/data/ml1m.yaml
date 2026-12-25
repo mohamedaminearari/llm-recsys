@@ -11,3 +11,6 @@ history_len: 10     # recent movies shown to the model
 
 # same seed = same questions every time
 seed: 42
+
+# title length correction, chosen on validation
+alpha: 0.75

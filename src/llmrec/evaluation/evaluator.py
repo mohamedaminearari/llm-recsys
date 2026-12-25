@@ -1,3 +1,4 @@
+from tqdm import tqdm
 import json
 from pathlib import Path
 
@@ -9,7 +10,7 @@ from llmrec.evaluation.metrics import target_rank, user_metrics
 # run one model on all the test questions
 def evaluate(model, records):
     rows = []
-    for record in records:
+    for record in tqdm(records):
         scores = model.score(record["history"], record["candidates"])
         rank = target_rank(scores, record["candidates"], record["target"])
         rows.append({
