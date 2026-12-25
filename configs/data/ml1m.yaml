@@ -1,0 +1,13 @@
+# where the downloaded files are
+raw_dir: data/raw/ml-1m
+
+# where the prepared files will be saved
+processed_dir: data/processed/ml1m
+
+# test questions
+n_users: 1000       # users we evaluate
+n_candidates: 20    # the true movie + 19 unseen ones
+history_len: 10     # recent movies shown to the model
+
+# same seed = same questions every time
+seed: 42
