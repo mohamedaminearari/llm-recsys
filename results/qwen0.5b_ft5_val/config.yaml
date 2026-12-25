@@ -1,0 +1,12 @@
+adapter_dir: checkpoints/qwen0.5b_lora_5
+alpha: 0.75
+history_len: 10
+model: qwen0.5b_ft5
+model_name: Qwen/Qwen2.5-0.5B-Instruct
+n_candidates: 20
+n_users: 1000
+processed_dir: data/processed/ml1m
+raw_dir: data/raw/ml-1m
+seed: 42
+split: val
+type: finetuned

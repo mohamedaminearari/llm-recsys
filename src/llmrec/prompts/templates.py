@@ -12,3 +12,13 @@ def build_prompt(titles, hint=""):
 # same question, pointing at the most recent movie
 def build_hint_prompt(titles):
     return build_prompt(titles, hint=f"The most recently watched movie is {titles[-1]}.\n")
+
+
+# wrap the question in the model's chat format
+def to_chat(tokenizer, prompt):
+    return tokenizer.apply_chat_template(
+        [{"role": "user", "content": prompt}],
+        tokenize=False,
+        add_generation_prompt=True,
+        enable_thinking=False,  # for models like Qwen3
+    )

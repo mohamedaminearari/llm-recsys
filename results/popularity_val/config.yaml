@@ -1,3 +1,4 @@
+alpha: 0.75
 history_len: 10
 model: popularity
 n_candidates: 20
@@ -6,3 +7,4 @@ processed_dir: data/processed/ml1m
 raw_dir: data/raw/ml-1m
 seed: 42
 split: val
+type: popularity

@@ -2,7 +2,9 @@ import torch
 from torch.nn.utils.rnn import pad_sequence
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-from llmrec.prompts.templates import build_prompt
+from peft import PeftModel
+
+from llmrec.prompts.templates import build_prompt, to_chat
 from llmrec.recommenders.base import Recommender
 
 
@@ -12,7 +14,7 @@ class LLMRecommender(Recommender):
         self.titles = titles  # item_id -> title
         self.alpha = alpha    # 0 = no length correction, 1 = average per token
         self.tokenizer = AutoTokenizer.from_pretrained(model_name)
-        self.model = AutoModelForCausalLM.from_pretrained(model_name, dtype=torch.bfloat16)
+        self.model = AutoModelForCausalLM.from_pretrained(model_name, dtype=torch.bfloat16, use_kernels=False)
         self.model.to("cuda").eval()
 
     # text -> list of token numbers
@@ -22,12 +24,7 @@ class LLMRecommender(Recommender):
     # score = how likely the model is to answer with each title
     def score(self, history, candidates):
         prompt = self.make_prompt([self.titles[item] for item in history])
-        chat = self.tokenizer.apply_chat_template(
-            [{"role": "user", "content": prompt}],
-            tokenize=False,
-            add_generation_prompt=True,
-            enable_thinking=False,  # for models like Qwen3
-        )
+        chat = to_chat(self.tokenizer, prompt)
         prompt_ids = self.encode(chat)
         title_ids = [self.encode(self.titles[item]) for item in candidates]
 
@@ -49,3 +46,9 @@ class LLMRecommender(Recommender):
             total = log_probs[row, positions, ids].sum().item()
             scores.append(total / len(ids) ** self.alpha)
         return scores
+
+# the same recommender, with the trained LoRA add-on on top
+class FinetunedRecommender(LLMRecommender):
+    def __init__(self, model_name, titles, alpha, adapter_dir):
+        super().__init__(model_name, titles, alpha)
+        self.model = PeftModel.from_pretrained(self.model, adapter_dir).eval()
