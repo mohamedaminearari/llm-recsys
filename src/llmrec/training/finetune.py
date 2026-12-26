@@ -1,9 +1,9 @@
 import torch
-from peft import LoraConfig, get_peft_model
+from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
 from torch.nn.utils.rnn import pad_sequence
 from torch.utils.data import DataLoader
 from tqdm import tqdm
-from transformers import AutoModelForCausalLM, AutoTokenizer
+from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
 from llmrec.prompts.templates import to_chat
 
@@ -29,14 +29,28 @@ def collate(batch):
     return input_ids, mask, labels
 
 
-def finetune(model_name, examples, out_dir,
+def finetune(model_name, examples, out_dir, load_in_4bit,
              epochs, batch_size, learning_rate, lora_r, lora_alpha, seed):
     torch.manual_seed(seed)
 
+    # same 4-bit settings as in recommenders/llm.py
+    quantization = BitsAndBytesConfig(
+        load_in_4bit=True,
+        bnb_4bit_quant_type="nf4",
+        bnb_4bit_compute_dtype=torch.bfloat16,
+    ) if load_in_4bit else None
+
     tokenizer = AutoTokenizer.from_pretrained(model_name)
     model = AutoModelForCausalLM.from_pretrained(
-        model_name, dtype=torch.bfloat16, use_kernels=False
-    ).to("cuda")
+        model_name,
+        dtype=torch.bfloat16,
+        use_kernels=False,
+        quantization_config=quantization,
+        device_map="cuda",
+    )
+    # gets a 4-bit model ready for training, and saves memory
+    if load_in_4bit:
+        model = prepare_model_for_kbit_training(model)
     model = get_peft_model(model, LoraConfig(r=lora_r, lora_alpha=lora_alpha, task_type="CAUSAL_LM"))
     model.print_trainable_parameters()
 
@@ -61,5 +75,5 @@ def finetune(model_name, examples, out_dir,
             total += loss.item()
         print("epoch", epoch + 1, "average loss", total / len(loader))
 
-    # saves only the small LoRA add-on
-    model.save_pretrained(out_dir)
+        # saves only the small LoRA add-on, after every epoch
+        model.save_pretrained(out_dir)

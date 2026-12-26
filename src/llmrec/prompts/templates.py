@@ -21,4 +21,5 @@ def to_chat(tokenizer, prompt):
         tokenize=False,
         add_generation_prompt=True,
         enable_thinking=False,  # for models like Qwen3
+        date_string="26 Dec 2026",  # Llama adds today's date otherwise
     )

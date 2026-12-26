@@ -33,9 +33,10 @@ with open(f"{folder}/{args.split}.jsonl") as file:
 builders = {
     "random": lambda c: RandomRecommender(config["seed"]),
     "popularity": lambda c: PopularityRecommender(),
-    "llm": lambda c: LLMRecommender(c["model_name"], titles, config["alpha"]),
+    "llm": lambda c: LLMRecommender(
+        c["model_name"], titles, config["alpha"], c.get("load_in_4bit", False)),
     "finetuned": lambda c: FinetunedRecommender(
-        c["model_name"], titles, config["alpha"], c["adapter_dir"]),
+        c["model_name"], titles, config["alpha"], c["adapter_dir"], c.get("load_in_4bit", False)),
 }
 model = builders[model_config["type"]](model_config)
 model.fit(train)
